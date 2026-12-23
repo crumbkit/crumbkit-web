@@ -47,8 +47,10 @@ export function fakeClock(start = 0) {
     let order = 0;
     const timers = new Set();
     let frames = new Set();
+    // As in a browser, a delay below 0 runs at once, and an interval below
+    // 1 ms runs once per millisecond, so `advance` always ends.
     const schedule = (ms, repeat, run) => {
-        const timer = { at: time + ms, every: repeat, run, order: order++ };
+        const timer = { at: time + Math.max(ms, 0), every: repeat, run, order: order++ };
         timers.add(timer);
         return () => {
             timers.delete(timer);
@@ -70,7 +72,7 @@ export function fakeClock(start = 0) {
     return {
         now: () => time,
         after: (ms, run) => schedule(ms, null, run),
-        every: (ms, run) => schedule(ms, ms, run),
+        every: (ms, run) => schedule(Math.max(ms, 1), Math.max(ms, 1), run),
         nextFrame: (run) => {
             frames.add(run);
             return () => {

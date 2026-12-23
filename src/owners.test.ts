@@ -13,16 +13,45 @@ import { describe, expect, it } from "vitest";
 /** The directory that holds the package's source. */
 const source = import.meta.dirname;
 
-/** Each effect with its owner and its call text. */
+/** Each effect with its owner, its call text, and samples of that text the pattern must catch. */
 const effects = [
-  { effect: "fetch", owner: "fetch.ts", call: /\bfetch\s*\(/ },
-  { effect: "storage", owner: "storage.ts", call: /\b(localStorage|sessionStorage)\b/ },
+  {
+    effect: "the network",
+    owner: "fetch.ts",
+    call: /\bfetch\s*(\(|\.\s*(call|apply|bind)\b)|\b(XMLHttpRequest|WebSocket|EventSource)\b/,
+    samples: [
+      "fetch(path)",
+      "fetch.call(null, path)",
+      "new XMLHttpRequest()",
+      "new WebSocket(url)",
+      "new EventSource(url)",
+    ],
+  },
+  {
+    effect: "storage",
+    owner: "storage.ts",
+    call: /\b(localStorage|sessionStorage)\b/,
+    samples: ["localStorage.getItem(key)", "sessionStorage.setItem(key, value)"],
+  },
   {
     effect: "the clock and its timers",
     owner: "clock.ts",
-    call: /\b(Date\.now|performance\.now|setInterval|setTimeout|clearInterval|clearTimeout|requestAnimationFrame|cancelAnimationFrame)\s*\(/,
+    call: /\bnew\s+Date\b|\bDate\s*(\(|\.\s*now\b)|\bperformance\s*\.\s*now\b|\b(setInterval|setTimeout|clearInterval|clearTimeout|requestAnimationFrame|cancelAnimationFrame)\s*\(/,
+    samples: [
+      "Date.now()",
+      "new Date()",
+      "Date()",
+      "performance.now()",
+      "setTimeout(run, 5)",
+      "requestAnimationFrame(run)",
+    ],
   },
-  { effect: "navigator", owner: "clipboard.ts", call: /\bnavigator\b/ },
+  {
+    effect: "navigator",
+    owner: "clipboard.ts",
+    call: /\bnavigator\b/,
+    samples: ["navigator.clipboard.writeText(text)"],
+  },
 ];
 
 const shipped = readdirSync(source)
@@ -36,6 +65,10 @@ describe("each effect's owner (BASE-7)", () => {
       .map(({ name }) => name);
 
     expect(callers).toEqual([]);
+  });
+
+  it.each(effects)("catches every sample of $effect", ({ call, samples }) => {
+    expect(samples.filter((sample) => !call.test(sample))).toEqual([]);
   });
 
   it.each(effects)("$owner holds $effect", ({ owner, call }) => {

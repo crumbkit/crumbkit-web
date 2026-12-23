@@ -78,6 +78,12 @@ describe("describeFailure", () => {
     );
   });
 
+  it("says 1 second, not 1 seconds", () => {
+    expect(describeFailure(new ApiError({ kind: "deadline", ms: 1_000 }))).toBe(
+      "The server did not answer within 1 second. Try again.",
+    );
+  });
+
   it("says what the server said about a refusal, its cause first", () => {
     const problem = {
       code: "shelf::book::missing",

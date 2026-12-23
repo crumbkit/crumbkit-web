@@ -73,6 +73,26 @@ describe("fakeClock", () => {
     expect(now()).toBe(45);
   });
 
+  it("runs an interval of 0 ms once per millisecond, so advance ends", () => {
+    const clock = fakeClock();
+    const run = vi.fn();
+
+    clock.every(0, run);
+    clock.advance(3);
+
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it("runs a timer with a negative delay at once, without moving the time back", () => {
+    const clock = fakeClock(100);
+    const seen: number[] = [];
+
+    clock.after(-50, () => seen.push(clock.now()));
+    clock.advance(0);
+
+    expect(seen).toEqual([100]);
+  });
+
   it("runs no timer that was cancelled", () => {
     const clock = fakeClock();
     const run = vi.fn();

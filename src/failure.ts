@@ -23,7 +23,8 @@ export type FailureWords = {
 const sharedWords: FailureWords = {
   unknown: "Something went wrong. Reload the page to try again.",
   network: "The server did not answer. Check your connection, then try again.",
-  deadline: (ms) => `The server did not answer within ${ms / 1000} seconds. Try again.`,
+  deadline: (ms) =>
+    `The server did not answer within ${ms / 1000} ${ms === 1000 ? "second" : "seconds"}. Try again.`,
   malformed:
     "The server sent data that this page cannot read. Reload the page to get its current version.",
   signedOut: "This page is no longer signed in. Sign in again.",

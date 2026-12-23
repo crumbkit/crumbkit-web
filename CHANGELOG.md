@@ -8,10 +8,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `@crumbkit/web/zod`: `z` with jitless parsing turned on, and
-  `isOwnSchema`.
-- `@crumbkit/web/fetch`: `request`, `ApiError` and `ApiFailure`, with a
-  10-second deadline and same-origin credentials.
+- `@crumbkit/web/zod`: `z` with jitless parsing turned on.
+- `@crumbkit/web/fetch`: `send`, which returns the response of a successful
+  answer, `request`, which parses a JSON answer, `ApiError` and
+  `ApiFailure`, with same-origin credentials, no redirects, paths on the
+  page's own origin only, and a 10-second deadline that a caller can change
+  or turn off.
 - `@crumbkit/web/failure`: crumbkit's failure document schema and
   `describeFailure`.
 - `@crumbkit/web/query`: `makeQueryClient`.

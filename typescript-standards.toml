@@ -20,11 +20,11 @@ note = ".node-version names an exact Node release, and each setup-node step in c
 rule = "BASE-7"
 owners = ["src/fetch.ts", "src/storage.ts", "src/clock.ts", "src/clipboard.ts", "biome.jsonc"]
 checks = [
-  "Biome noRestrictedGlobals and noConsole with biome.jsonc, in the `lint` step of the `lane` job in .github/workflows/ci.yml. biome.jsonc denies the network, storage, clock, timer and navigator globals and the global objects outside each effect's owner",
+  "Biome noRestrictedGlobals and noConsole with biome.jsonc, in the `lint` step of the `lane` job in .github/workflows/ci.yml. biome.jsonc denies the network, storage, clock, timer and navigator globals and the global objects, and lets each effect's owner use only that effect's globals",
   "src/owners.test.ts in the `test` step of the same job, which fails when a shipped file other than an effect's owner holds that effect's call text",
   "scripts/compliance-results.sh, which gives BASE-7 the `lane` job's result in the results file that the `compliance` job reports with",
 ]
-note = "src/fetch.ts owns the network, src/storage.ts the browser's storage, src/clock.ts the time, the timers and the animation frames, and src/clipboard.ts navigator and the clipboard. src/zod.ts sets zod's global configuration once, when it is imported, and is the one subpath package.json names in sideEffects."
+note = "src/fetch.ts owns the network and the page's origin, and calls fetch in one place, `send`; src/storage.ts the browser's storage, src/clock.ts the time, the timers and the animation frames, and src/clipboard.ts navigator and the clipboard. src/zod.ts sets zod's global configuration once, when it is imported, and is the one subpath package.json names in sideEffects."
 
 [[decision]]
 id = "lanes"
@@ -46,6 +46,6 @@ realizations = ["package.json", "tsconfig.build.json", ".github/workflows/ci.yml
 
 [[decision]]
 id = "one-zod"
-requirement = "zod and @tanstack/react-query are peer dependencies, never dependencies, and dist/ imports zod by its bare name, which src/package.test.ts checks. `request` refuses a schema built by another copy of zod with a TypeError before it sends anything, which src/zod.test.ts checks with a second copy loaded from its own folder."
-reason = "An app that installs this package must hold one copy of zod, so the schemas it builds are the ones this package reads and the page loads zod once. zod 4.6.7 keeps its configuration on the global object, so jitless applies to every copy; the refusal exists so that an app's tests find a second copy."
-realizations = ["package.json", "src/zod.ts", "src/fetch.ts", "src/zod.test.ts", "src/package.test.ts"]
+requirement = "zod and @tanstack/react-query are peer dependencies, never dependencies, and dist/ imports zod by its bare name, which src/package.test.ts checks."
+reason = "An app that installs this package then holds one copy of zod, so the page loads zod once. zod 4.6.7 keeps its configuration on the global object, so a second copy would be jitless too, and the package has no check for one."
+realizations = ["package.json", "src/package.test.ts"]
