@@ -1,0 +1,26 @@
+{
+  // Emits the ESM and declarations that consumers install from dist/. The
+  // relative imports name .ts files, and tsc rewrites them to .js. The
+  // shipped modules run in a browser, so the build has no Node types, and a
+  // shipped module that reaches for Node fails it.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "allowImportingTsExtensions": false,
+    "types": [],
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": [],
+  "files": [
+    "src/zod.ts",
+    "src/fetch.ts",
+    "src/failure.ts",
+    "src/query.ts",
+    "src/clock.ts",
+    "src/clipboard.ts",
+    "src/storage.ts"
+  ]
+}

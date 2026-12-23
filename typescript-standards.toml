@@ -1,0 +1,51 @@
+# The adoption map of @crumbkit/web: the browser owners in src/zod.ts,
+# src/fetch.ts, src/failure.ts, src/query.ts, src/clock.ts, src/clipboard.ts
+# and src/storage.ts.
+
+schema = "typescript-standards/adoption/v1"
+standards = { version = "0.1.0", commit = "9068676" }
+
+profiles = ["base"]
+
+[[binding]]
+rule = "BASE-35"
+owners = [".node-version"]
+checks = [
+  "`trew report`'s judgement of the pin that standards/typescript-standards.toml declares, in the `compliance` job in .github/workflows/ci.yml, which runs on every run of ci.yml on main that is not a pull request or a merge-queue run",
+  "review of the setup-node steps of the `lane` and `advisories` jobs in .github/workflows/ci.yml, the only workflow that installs Node",
+]
+note = ".node-version names an exact Node release, and each setup-node step in ci.yml reads it through `node-version-file`. It is the one place the Node version is written."
+
+[[binding]]
+rule = "BASE-7"
+owners = ["src/fetch.ts", "src/storage.ts", "src/clock.ts", "src/clipboard.ts", "biome.jsonc"]
+checks = [
+  "Biome noRestrictedGlobals and noConsole with biome.jsonc, in the `lint` step of the `lane` job in .github/workflows/ci.yml. biome.jsonc denies the network, storage, clock, timer and navigator globals and the global objects, and lets each effect's owner use only that effect's globals",
+  "src/owners.test.ts in the `test` step of the same job, which fails when a shipped file other than an effect's owner holds that effect's call text",
+  "scripts/compliance-results.sh, which gives BASE-7 the `lane` job's result in the results file that the `compliance` job reports with",
+]
+note = "src/fetch.ts owns the network and the page's origin, and calls fetch in one place, `send`; src/storage.ts the browser's storage, src/clock.ts the time, the timers and the animation frames, and src/clipboard.ts navigator and the clipboard. src/zod.ts sets zod's global configuration once, when it is imported, and is the one subpath package.json names in sideEffects."
+
+[[decision]]
+id = "lanes"
+requirement = """
+- Lane: `lane` in .github/workflows/ci.yml, on each pull request, each push to main, each run started by hand and the daily schedule at 06:43 UTC. It runs zizmor on the workflows, then install, lint, typecheck, knip, test, build and bundle. Its budget is fifteen minutes, the job's timeout. A merge waits for it, because the ruleset of main requires it.
+- The lane leaves out the template's schemas, size, browsers and acceptance steps, because the package ships no generated schemas and no page. Its tests run in Node against stand-ins for the browser: a fake fetch, a fake clock and storage areas that refuse every call.
+- Lane: `advisories` in .github/workflows/ci.yml runs `pnpm audit` daily at 06:43 UTC, on each push to main and on workflow_dispatch (BASE-17). Nothing waits for it.
+- Lane: `compliance` in .github/workflows/ci.yml, on each push to main, each run started by hand on main and the daily schedule at 06:43 UTC, so the newest finished run of ci.yml on main holds a report. It calls crumbkit/trew's reusable compliance.yml at the v0.5.0 commit, 725528da81a527b19b0bca7a61ceaf28d1b570da. Nothing waits for it.
+- Lane: `standards` in .github/workflows/ci.yml, on each pull request. It calls the same reusable workflow with `gate: true`, which fails when a rule is failing or not_readable, such as an AGENTS.md over REPO-1's limit (repo-standards.toml). Its check is `standards / compliance`, which the ruleset requires.
+"""
+reason = "The package's modules are small and their tests take seconds. A pull request that breaks one, or that leaves dist/ out of step with the source, fails before merge. The compliance run publishes main's report and checks nothing a pull request needs."
+realizations = [".github/workflows/ci.yml", "package.json", "scripts/compliance-results.sh", "standards.toml"]
+
+[[decision]]
+id = "committed-dist"
+requirement = "`pnpm run build` runs `tsc -p tsconfig.build.json`, which writes ESM and declarations for each subpath into dist/. dist/ is committed, and the `bundle` step fails when git reports any changed, deleted, untracked or ignored file under dist/ after the build, as EMB-1 words it for an embedded bundle. package.json holds no install-time script, which src/package.test.ts checks."
+reason = "Consumers install a git tag. A committed build means the install runs no script, so their `allowBuilds: {}` stays empty (BASE-14), and the bundle step means the shipped files are the ones the reviewed source builds."
+realizations = ["package.json", "tsconfig.build.json", ".github/workflows/ci.yml", ".gitignore", "src/package.test.ts"]
+
+[[decision]]
+id = "one-zod"
+requirement = "zod and @tanstack/react-query are peer dependencies, never dependencies, and dist/ imports zod by its bare name, which src/package.test.ts checks."
+reason = "An app that installs this package then holds one copy of zod, so the page loads zod once. zod 4.6.7 keeps its configuration on the global object, so a second copy would be jitless too, and the package has no check for one."
+realizations = ["package.json", "src/package.test.ts"]

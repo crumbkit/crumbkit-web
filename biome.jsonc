@@ -1,0 +1,227 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  // Biome formats and lints every file git tracks (BASE-2, BASE-10), except
+  // the built dist/, which tsc writes.
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["**", "!dist", "!pnpm-lock.yaml"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "assist": {
+    "actions": { "source": { "organizeImports": "on" } }
+  },
+  "linter": {
+    "enabled": true,
+    // The types domain turns on Biome's type inference, which the promise
+    // and switch rules below need.
+    "domains": {
+      "test": "recommended",
+      "types": "recommended",
+      "project": "recommended"
+    },
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error", // BASE-3
+        "noEnum": "error", // BASE-4
+        "noNamespace": "error", // BASE-4
+        "noNestedTernary": "error", // BASE-9
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            // BASE-7. Each effect has one owning module, which an override
+            // below lets use that effect's globals and no others:
+            // src/fetch.ts for the network and the page's origin,
+            // src/storage.ts for storage, src/clock.ts for the time and the
+            // timers and src/clipboard.ts for navigator. Denying the global
+            // objects also catches forms such as `globalThis.fetch` and
+            // `window.localStorage`. src/owners.test.ts also fails when a
+            // shipped file other than an owner holds an effect's call text.
+            "deniedGlobals": {
+              "fetch": "Fetch only through src/fetch.ts (BASE-7).",
+              "XMLHttpRequest": "Fetch only through src/fetch.ts (BASE-7).",
+              "WebSocket": "Fetch only through src/fetch.ts (BASE-7).",
+              "EventSource": "Fetch only through src/fetch.ts (BASE-7).",
+              "location": "Read the page's origin only in src/fetch.ts (BASE-7).",
+              "navigator": "Use navigator only in src/clipboard.ts (BASE-7).",
+              "localStorage": "Use storage only through src/storage.ts (BASE-7).",
+              "sessionStorage": "Use storage only through src/storage.ts (BASE-7).",
+              "indexedDB": "The package keeps nothing in IndexedDB (BASE-7).",
+              "caches": "The package keeps nothing in the cache API (BASE-7).",
+              "process": "The shipped modules run in a browser (BASE-7).",
+              "globalThis": "Reach no effect through the global object (BASE-7).",
+              "window": "Reach no effect through the global object (BASE-7).",
+              "self": "Reach no effect through the global object (BASE-7).",
+              "Date": "Read the time only through src/clock.ts (BASE-7).",
+              "performance": "Read the time only through src/clock.ts (BASE-7).",
+              "setTimeout": "Use timers only through src/clock.ts (BASE-7).",
+              "setInterval": "Use timers only through src/clock.ts (BASE-7).",
+              "requestAnimationFrame": "Use frames only through src/clock.ts (BASE-7)."
+            }
+          }
+        }
+      },
+      "suspicious": {
+        "noExplicitAny": "error", // BASE-3
+        "noTsIgnore": "error", // BASE-3
+        "noConsole": "error", // BASE-7
+        "noImportCycles": "error", // BASE-8
+        "noFocusedTests": "error", // BASE-12
+        "noSkippedTests": "error" // BASE-12
+      },
+      "performance": {
+        "noBarrelFile": "error", // BASE-8
+        "noReExportAll": "error" // BASE-8
+      },
+      // Nursery rules can change in a minor release of Biome. The exact
+      // Biome pin (BASE-13) means a change arrives only in the weekly update
+      // pull request, where a new finding shows.
+      "nursery": {
+        "noUnsafeTypeAssertion": "error", // BASE-3
+        "noFloatingPromises": "error", // BASE-5
+        "noMisusedPromises": "error", // BASE-5
+        "useExhaustiveSwitchCases": "error" // BASE-6
+      }
+    }
+  },
+  // Each owner module may use only its own effect's globals: each override
+  // repeats the denied list above, less the globals of that one effect.
+  "overrides": [
+    {
+      "includes": ["src/fetch.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "navigator": "Use navigator only in src/clipboard.ts (BASE-7).",
+                  "localStorage": "Use storage only through src/storage.ts (BASE-7).",
+                  "sessionStorage": "Use storage only through src/storage.ts (BASE-7).",
+                  "indexedDB": "The package keeps nothing in IndexedDB (BASE-7).",
+                  "caches": "The package keeps nothing in the cache API (BASE-7).",
+                  "process": "The shipped modules run in a browser (BASE-7).",
+                  "globalThis": "Reach no effect through the global object (BASE-7).",
+                  "window": "Reach no effect through the global object (BASE-7).",
+                  "self": "Reach no effect through the global object (BASE-7).",
+                  "Date": "Read the time only through src/clock.ts (BASE-7).",
+                  "performance": "Read the time only through src/clock.ts (BASE-7).",
+                  "setTimeout": "Use timers only through src/clock.ts (BASE-7).",
+                  "setInterval": "Use timers only through src/clock.ts (BASE-7).",
+                  "requestAnimationFrame": "Use frames only through src/clock.ts (BASE-7)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/storage.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Fetch only through src/fetch.ts (BASE-7).",
+                  "XMLHttpRequest": "Fetch only through src/fetch.ts (BASE-7).",
+                  "WebSocket": "Fetch only through src/fetch.ts (BASE-7).",
+                  "EventSource": "Fetch only through src/fetch.ts (BASE-7).",
+                  "location": "Read the page's origin only in src/fetch.ts (BASE-7).",
+                  "navigator": "Use navigator only in src/clipboard.ts (BASE-7).",
+                  "indexedDB": "The package keeps nothing in IndexedDB (BASE-7).",
+                  "caches": "The package keeps nothing in the cache API (BASE-7).",
+                  "process": "The shipped modules run in a browser (BASE-7).",
+                  "globalThis": "Reach no effect through the global object (BASE-7).",
+                  "window": "Reach no effect through the global object (BASE-7).",
+                  "self": "Reach no effect through the global object (BASE-7).",
+                  "Date": "Read the time only through src/clock.ts (BASE-7).",
+                  "performance": "Read the time only through src/clock.ts (BASE-7).",
+                  "setTimeout": "Use timers only through src/clock.ts (BASE-7).",
+                  "setInterval": "Use timers only through src/clock.ts (BASE-7).",
+                  "requestAnimationFrame": "Use frames only through src/clock.ts (BASE-7)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/clock.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Fetch only through src/fetch.ts (BASE-7).",
+                  "XMLHttpRequest": "Fetch only through src/fetch.ts (BASE-7).",
+                  "WebSocket": "Fetch only through src/fetch.ts (BASE-7).",
+                  "EventSource": "Fetch only through src/fetch.ts (BASE-7).",
+                  "location": "Read the page's origin only in src/fetch.ts (BASE-7).",
+                  "navigator": "Use navigator only in src/clipboard.ts (BASE-7).",
+                  "localStorage": "Use storage only through src/storage.ts (BASE-7).",
+                  "sessionStorage": "Use storage only through src/storage.ts (BASE-7).",
+                  "indexedDB": "The package keeps nothing in IndexedDB (BASE-7).",
+                  "caches": "The package keeps nothing in the cache API (BASE-7).",
+                  "process": "The shipped modules run in a browser (BASE-7).",
+                  "globalThis": "Reach no effect through the global object (BASE-7).",
+                  "window": "Reach no effect through the global object (BASE-7).",
+                  "self": "Reach no effect through the global object (BASE-7)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/clipboard.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Fetch only through src/fetch.ts (BASE-7).",
+                  "XMLHttpRequest": "Fetch only through src/fetch.ts (BASE-7).",
+                  "WebSocket": "Fetch only through src/fetch.ts (BASE-7).",
+                  "EventSource": "Fetch only through src/fetch.ts (BASE-7).",
+                  "location": "Read the page's origin only in src/fetch.ts (BASE-7).",
+                  "localStorage": "Use storage only through src/storage.ts (BASE-7).",
+                  "sessionStorage": "Use storage only through src/storage.ts (BASE-7).",
+                  "indexedDB": "The package keeps nothing in IndexedDB (BASE-7).",
+                  "caches": "The package keeps nothing in the cache API (BASE-7).",
+                  "process": "The shipped modules run in a browser (BASE-7).",
+                  "globalThis": "Reach no effect through the global object (BASE-7).",
+                  "window": "Reach no effect through the global object (BASE-7).",
+                  "self": "Reach no effect through the global object (BASE-7).",
+                  "Date": "Read the time only through src/clock.ts (BASE-7).",
+                  "performance": "Read the time only through src/clock.ts (BASE-7).",
+                  "setTimeout": "Use timers only through src/clock.ts (BASE-7).",
+                  "setInterval": "Use timers only through src/clock.ts (BASE-7).",
+                  "requestAnimationFrame": "Use frames only through src/clock.ts (BASE-7)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

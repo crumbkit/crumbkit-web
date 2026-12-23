@@ -1,0 +1,35 @@
+# crumbkit-web's standards, which trew reads to write the report that the
+# `compliance` job in .github/workflows/ci.yml uploads from every run of
+# ci.yml on main that is not a pull request or a merge-queue run.
+# https://github.com/crumbkit/trew/blob/v0.5.0/docs/standards-toml.md
+# describes this file and the index.
+#
+# The two indexes in standards/ are the ones crumbkit-ui adopts, which
+# trew's scripts/write-index wrote from typescript-standards and
+# crumbkit/standards. The index gives each rule its concern group and its
+# profile, and its version pins. trew reports every rule of each profile a
+# map adopts: a bound rule is judged, and any other reads not_reported. The
+# map's commit moves only with a standards upgrade, which is a change of its
+# own.
+schema = "trew/standards/v1"
+repository = "crumbkit/crumbkit-web"
+set = "crumbkit/standards"
+
+# The TypeScript standards, for the @crumbkit/web package.
+[[adopt]]
+file = "typescript-standards.toml"
+index = "standards/typescript-standards.toml"
+
+# crumbkit/standards' repo-standards, whose REPO-1 holds each AGENTS.md to
+# at most 200 words.
+[[adopt]]
+file = "repo-standards.toml"
+index = "standards/repo-standards.toml"
+
+# The job of .github/workflows/ci.yml that the ruleset of main requires, as a
+# suite, which the report counts in the concern group Tests. CI's `results`
+# job gives the case its job's result through scripts/compliance-results.sh.
+[[suite]]
+name = "gates"
+groups = ["testing"]
+cases = ["lane"]
