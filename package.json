@@ -1,0 +1,77 @@
+{
+  "name": "@crumbkit/web",
+  "version": "0.1.0",
+  "description": "The browser owners that crumbkit's web front ends share: a fetch client and its failures, query defaults, zod set up to run jitless, the clock, the clipboard and typed browser storage.",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crumbkit/crumbkit-web.git"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/zod.js"
+  ],
+  "packageManager": "pnpm@12.15.0",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./zod": {
+      "types": "./dist/zod.d.ts",
+      "default": "./dist/zod.js"
+    },
+    "./fetch": {
+      "types": "./dist/fetch.d.ts",
+      "default": "./dist/fetch.js"
+    },
+    "./failure": {
+      "types": "./dist/failure.d.ts",
+      "default": "./dist/failure.js"
+    },
+    "./query": {
+      "types": "./dist/query.d.ts",
+      "default": "./dist/query.js"
+    },
+    "./clock": {
+      "types": "./dist/clock.d.ts",
+      "default": "./dist/clock.js"
+    },
+    "./clipboard": {
+      "types": "./dist/clipboard.d.ts",
+      "default": "./dist/clipboard.js"
+    },
+    "./storage": {
+      "types": "./dist/storage.d.ts",
+      "default": "./dist/storage.js"
+    }
+  },
+  "scripts": {
+    "lint": "biome ci --error-on-warnings .",
+    "fix": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json",
+    "knip": "knip",
+    "test": "vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "bundle": "test -z \"$(git status --porcelain --untracked-files=all --ignored -- dist | tee /dev/stderr)\""
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": ">=5.108.7 <6",
+    "zod": ">=4.6.7 <5"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@tanstack/react-query": "5.108.7",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "knip": "6.55.0",
+    "react": "19.3.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

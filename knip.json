@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6.45.1/schema.json",
+  "entry": [
+    "src/zod.ts",
+    "src/fetch.ts",
+    "src/failure.ts",
+    "src/query.ts",
+    "src/clock.ts",
+    "src/clipboard.ts",
+    "src/storage.ts"
+  ],
+  "project": ["src/**/*.ts", "*.ts"],
+  "ignoreExportsUsedInFile": true,
+  "ignore": ["dist/**"]
+}
