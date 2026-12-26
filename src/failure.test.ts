@@ -66,6 +66,29 @@ describe("FailureDocument", () => {
     ]);
   });
 
+  it("drops a field of a related diagnostic that it cannot read and keeps the diagnostic", () => {
+    const parsed = FailureDocument.parse({
+      code: "shelf::book::missing",
+      related: [
+        {
+          message: "the shelf was opened here",
+          severity: "advice",
+          code: 5,
+          cause: false,
+          help: [],
+          url: {},
+          labels: [
+            { offset: 0, length: 4 },
+            { offset: -1, length: 4 },
+          ],
+          related: "none",
+        },
+      ],
+    });
+
+    expect(parsed.related).toEqual([{ message: "the shelf was opened here", severity: "advice" }]);
+  });
+
   it("reads a problem document whose extension members crumbkit's fields would not allow", () => {
     const parsed = FailureDocument.safeParse({
       code: "users::email::taken",

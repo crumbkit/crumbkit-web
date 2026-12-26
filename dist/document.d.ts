@@ -88,10 +88,10 @@ export declare const Related: z.ZodType<Related>;
  * recovery, an alternative, a label or a related diagnostic of a kind this
  * package does not know is dropped, so a newer tool's failure still reads.
  * Each alternative and each related diagnostic is read on its own, so one
- * that cannot be read leaves the others in place. A field that crumbkit's
- * document added after 0.1.0 is dropped when its value has the wrong type,
- * because a problem document may use the same name for a member of its
- * own. Other keys are dropped.
+ * that cannot be read leaves the others in place. A field that
+ * FailureDocument reads since @crumbkit/web 0.1.1 is dropped when its value
+ * has the wrong type, because a problem document may use the same name for
+ * a member of its own. Other keys are dropped.
  */
 export declare const FailureDocument: z.ZodObject<{
     code: z.ZodString;
