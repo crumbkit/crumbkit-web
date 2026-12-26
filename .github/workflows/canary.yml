@@ -1,0 +1,192 @@
+# The canary: src/document.test.ts against the failure schema of crumbkit's
+# newest release and of its main branch. It runs once a week and by hand.
+# CI checks FailureDocument against the copy in schemas/, taken at a pinned
+# crumbkit tag, so a change that a newer crumbkit makes to its failure
+# document shows here first.
+#
+# It is a workflow of its own, so no canary result reaches the compliance
+# report, which reads ci.yml's runs, and no ruleset requires its checks. A
+# pull request that changes this file or a script it runs runs it too, so
+# that a planted change can be seen to fail it.
+#
+# Each test job writes its result as a Markdown fragment, uploaded as an
+# artifact. On main, `report` opens or updates one issue when crumbkit's
+# release or main failed, and says which of the two failed and where.
+name: Canary
+
+on:
+  schedule:
+    - cron: "17 5 * * 3"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/canary.yml
+      - scripts/canary-revision.sh
+      - scripts/copy-crumbkit-schema.sh
+
+# Each job grants only the permissions it needs.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # src/document.test.ts against the schema of the crumbkit commit that the
+  # revision names. scripts/copy-crumbkit-schema.sh copies it over the pinned
+  # copy in the job's checkout, and kubb generates the zod schema from it.
+  # Nothing is committed. The job builds no crumbkit code: a crumbkit whose
+  # schema is missing or that kubb cannot read gives no contract result, and
+  # the result says which step failed.
+  crumbkit:
+    name: crumbkit (${{ matrix.revision }})
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [release, main]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: revision
+        name: revision
+        env:
+          REVISION: ${{ matrix.revision }}
+        run: scripts/canary-revision.sh https://github.com/crumbkit/crumbkit "$REVISION" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - id: install
+        name: install
+        run: pnpm install --frozen-lockfile
+      - id: copy
+        name: schema
+        env:
+          COMMIT: ${{ steps.revision.outputs.commit }}
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/crumbkit/crumbkit "$RUNNER_TEMP/crumbkit"
+          scripts/copy-crumbkit-schema.sh "$RUNNER_TEMP/crumbkit" "$COMMIT"
+          git diff --stat
+      - id: generate
+        name: generate
+        run: pnpm run schemas
+      - id: test
+        name: contract
+        env:
+          NO_COLOR: "1"
+        run: |
+          pnpm exec vitest run src/document.test.ts 2>&1 |
+            tee "$RUNNER_TEMP/test.log"
+      - if: ${{ !cancelled() }}
+        name: result
+        env:
+          REVISION: ${{ matrix.revision }}
+          VERSION: ${{ steps.revision.outputs.version }}
+          COMMIT: ${{ steps.revision.outputs.commit }}
+          FOUND: ${{ steps.revision.outcome }}
+          INSTALLED: ${{ steps.install.outcome }}
+          COPIED: ${{ steps.copy.outcome }}
+          GENERATED: ${{ steps.generate.outcome }}
+          TESTED: ${{ steps.test.outcome }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/canary"
+          out="$RUNNER_TEMP/canary/crumbkit-$REVISION.md"
+          label="$REVISION $VERSION"
+          if [ "$VERSION" = "$REVISION" ]; then label=$REVISION; fi
+          if [ "$TESTED" = success ]; then
+            printf 'passed\n- %s (%s): the contract tests passed.\n' "$label" "$COMMIT" > "$out"
+          elif [ "$FOUND" != success ]; then
+            printf 'failed\n- %s: the job found no commit for this revision.\n' "$REVISION" > "$out"
+          elif [ "$INSTALLED" != success ]; then
+            printf 'failed\n- %s (%s): the dependencies did not install, so there is no contract result.\n' "$label" "$COMMIT" > "$out"
+          elif [ "$COPIED" != success ]; then
+            printf 'failed\n- %s (%s): the schema could not be copied, so there is no contract result.\n' "$label" "$COMMIT" > "$out"
+          elif [ "$GENERATED" != success ]; then
+            printf 'failed\n- %s (%s): kubb could not generate the zod schema from the copied schema, so there is no contract result.\n' "$label" "$COMMIT" > "$out"
+          else
+            # vitest's report of each failed test, failed suite and unhandled
+            # error, without its source excerpt: the error names the field
+            # that departs. When vitest printed none of these sections, the
+            # log's last 40 lines stand in. Past 80 lines, the fragment says
+            # that it was cut.
+            awk '/Failed (Tests|Suites)|Unhandled Error/ { on = 1; next } /^ *Test Files / { on = 0 }
+              on && !/^ *[0-9]*\|/ && !/^⎯/' "$RUNNER_TEMP/test.log" > "$RUNNER_TEMP/failures.txt"
+            if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/failures.txt"; then
+              tail -n 40 "$RUNNER_TEMP/test.log" > "$RUNNER_TEMP/failures.txt"
+            fi
+            {
+              printf 'failed\n- %s (%s): the contract tests failed:\n\n  ````text\n' "$label" "$COMMIT"
+              head -n 80 "$RUNNER_TEMP/failures.txt" | sed -e 's/^/  /'
+              printf '  ````\n'
+              lines=$(wc -l < "$RUNNER_TEMP/failures.txt" | tr -d " ")
+              if [ "$lines" -gt 80 ]; then
+                printf '  The report was cut at 80 of its %s lines; the run log has the rest.\n' "$lines"
+              fi
+            } > "$out"
+          fi
+          tail -n +2 "$out" >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canary-crumbkit-${{ matrix.revision }}
+          path: ${{ runner.temp }}/canary/crumbkit-${{ matrix.revision }}.md
+          if-no-files-found: error
+
+  # One issue, titled "Canary: crumbkit-web against the newest crumbkit". A
+  # failed run opens it, or comments on it while it is open. The job checks
+  # out nothing and runs no producer code; it alone may write issues. A
+  # missing result counts as a failure.
+  report:
+    needs: [crumbkit]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write # gh opens or comments on the issue.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: canary-*
+          path: ${{ runner.temp }}/canary
+          merge-multiple: true
+      - name: issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: ${{ runner.temp }}/canary
+        run: |
+          body="$RUNNER_TEMP/body.md"
+          failed=false
+          printf 'The canary run %s tested crumbkit-web against crumbkit:\n\n' "$RUN" > "$body"
+          for revision in release main; do
+            file="$RESULTS/crumbkit-$revision.md"
+            if [ ! -f "$file" ]; then
+              failed=true
+              printf -- '- %s: the job left no result; it may have timed out or been cancelled.\n' "$revision" >> "$body"
+            else
+              [ "$(head -n 1 "$file")" = passed ] || failed=true
+              tail -n +2 "$file" >> "$body"
+            fi
+          done
+          if [ "$failed" = false ]; then
+            echo "crumbkit: both revisions passed"
+            exit 0
+          fi
+          title="Canary: crumbkit-web against the newest crumbkit"
+          number=$(gh issue list --state open --limit 500 --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$body"
+          else
+            gh issue create --title "$title" --body-file "$body"
+          fi

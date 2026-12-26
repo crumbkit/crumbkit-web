@@ -133,6 +133,24 @@ text, as an app may have stored it before it used `store`, as that text when
 the JSON reading fails the schema. Each app keeps its own keys and moves its
 own old keys.
 
+## The canary
+
+- `.github/workflows/canary.yml` runs once a week and by hand. It runs
+  `src/document.test.ts` against the failure schema of crumbkit's newest
+  release tag and of its main branch. `scripts/canary-revision.sh` finds
+  the commit of each, `scripts/copy-crumbkit-schema.sh` copies that
+  commit's schema over the copy in `schemas/`, and `pnpm run schemas`
+  generates the zod schema from it. The job commits nothing.
+- No ruleset requires the canary's checks, and the compliance report does
+  not read them. On main, a failed run opens or comments on the issue
+  "Canary: crumbkit-web against the newest crumbkit". It says which
+  revision failed and why: no commit was found, the dependencies did not
+  install, the schema could not be copied, kubb could not generate the zod
+  schema, the job left no result, or the tests failed. A test failure
+  includes the fields that depart.
+- A pull request that changes the workflow or one of its scripts runs it
+  too, without the issue.
+
 ## Licence
 
 crumbkit-web is licensed under either of the [MIT licence](LICENSE-MIT) or
