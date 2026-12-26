@@ -5,7 +5,7 @@ import { ApiError } from "./fetch.ts";
 // say more, such as which program to start again.
 
 // biome-ignore lint/performance/noBarrelFile: src/fetch.ts needs these schemas too, and a module of their own keeps it and this one from importing each other
-export { FailureDocument, Label, Recovery } from "./document.ts";
+export { FailureDocument, Label, Recovery, Related } from "./document.ts";
 
 /** The words of each failure that `describeFailure` does not take from the server. */
 export type FailureWords = {

@@ -61,22 +61,15 @@ function eachReadable(schema) {
         .optional()
         .catch(undefined);
 }
-/**
- * A diagnostic that a failure relates to its own: what it says, how severe
- * it is, and its code, cause, advice, page and labels when it has them. It
- * may relate further diagnostics in the same shape.
- */
-const Related = z.object({
+export const Related = z.object({
     message: z.string(),
     severity: z.enum(["error", "warning", "advice"]),
-    code: z.string().optional(),
-    cause: z.string().optional(),
-    help: z.string().optional(),
-    url: z.string().optional(),
+    code: z.string().optional().catch(undefined),
+    cause: z.string().optional().catch(undefined),
+    help: z.string().optional().catch(undefined),
+    url: z.string().optional().catch(undefined),
     labels: z.array(Label).optional().catch(undefined),
-    get related() {
-        return z.array(Related).optional();
-    },
+    related: z.lazy(() => eachReadable(Related)),
 });
 /**
  * A failure document: crumbkit's failure document, which a tool prints and
@@ -87,7 +80,10 @@ const Related = z.object({
  * recovery, an alternative, a label or a related diagnostic of a kind this
  * package does not know is dropped, so a newer tool's failure still reads.
  * Each alternative and each related diagnostic is read on its own, so one
- * that cannot be read leaves the others in place. Other keys are dropped.
+ * that cannot be read leaves the others in place. A field that crumbkit's
+ * document added after 0.1.0 is dropped when its value has the wrong type,
+ * because a problem document may use the same name for a member of its
+ * own. Other keys are dropped.
  */
 export const FailureDocument = z.object({
     code: z.string(),
@@ -97,13 +93,13 @@ export const FailureDocument = z.object({
     alternatives: eachReadable(Recovery),
     labels: z.array(Label).optional().catch(undefined),
     fields: z.record(z.string(), z.unknown()).optional(),
-    schema: z.string().optional(),
+    schema: z.string().optional().catch(undefined),
     causes: z.array(z.string()).optional().catch(undefined),
-    key: z.string().optional(),
-    index: z.number().int().nonnegative().optional(),
+    key: z.string().optional().catch(undefined),
+    index: z.number().int().nonnegative().optional().catch(undefined),
     related: eachReadable(Related),
-    sentence: z.string().optional(),
-    url: z.string().optional(),
+    sentence: z.string().optional().catch(undefined),
+    url: z.string().optional().catch(undefined),
     type: z.string().optional(),
     title: z.string().optional(),
     status: z.number().int().optional(),

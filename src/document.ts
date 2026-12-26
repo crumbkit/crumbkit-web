@@ -74,19 +74,29 @@ function eachReadable<T>(schema: z.ZodType<T>) {
 /**
  * A diagnostic that a failure relates to its own: what it says, how severe
  * it is, and its code, cause, advice, page and labels when it has them. It
- * may relate further diagnostics in the same shape.
+ * may relate further diagnostics in the same shape, each read on its own.
+ * As in the failure itself, a set of labels that cannot be read is dropped
+ * whole.
  */
-const Related = z.object({
+export type Related = {
+  message: string;
+  severity: "error" | "warning" | "advice";
+  code?: string | undefined;
+  cause?: string | undefined;
+  help?: string | undefined;
+  url?: string | undefined;
+  labels?: Label[] | undefined;
+  related?: Related[] | undefined;
+};
+export const Related: z.ZodType<Related> = z.object({
   message: z.string(),
   severity: z.enum(["error", "warning", "advice"]),
-  code: z.string().optional(),
-  cause: z.string().optional(),
-  help: z.string().optional(),
-  url: z.string().optional(),
+  code: z.string().optional().catch(undefined),
+  cause: z.string().optional().catch(undefined),
+  help: z.string().optional().catch(undefined),
+  url: z.string().optional().catch(undefined),
   labels: z.array(Label).optional().catch(undefined),
-  get related(): z.ZodOptional<z.ZodArray<typeof Related>> {
-    return z.array(Related).optional();
-  },
+  related: z.lazy(() => eachReadable(Related)),
 });
 
 /**
@@ -98,7 +108,10 @@ const Related = z.object({
  * recovery, an alternative, a label or a related diagnostic of a kind this
  * package does not know is dropped, so a newer tool's failure still reads.
  * Each alternative and each related diagnostic is read on its own, so one
- * that cannot be read leaves the others in place. Other keys are dropped.
+ * that cannot be read leaves the others in place. A field that crumbkit's
+ * document added after 0.1.0 is dropped when its value has the wrong type,
+ * because a problem document may use the same name for a member of its
+ * own. Other keys are dropped.
  */
 export const FailureDocument = z.object({
   code: z.string(),
@@ -108,13 +121,13 @@ export const FailureDocument = z.object({
   alternatives: eachReadable(Recovery),
   labels: z.array(Label).optional().catch(undefined),
   fields: z.record(z.string(), z.unknown()).optional(),
-  schema: z.string().optional(),
+  schema: z.string().optional().catch(undefined),
   causes: z.array(z.string()).optional().catch(undefined),
-  key: z.string().optional(),
-  index: z.number().int().nonnegative().optional(),
+  key: z.string().optional().catch(undefined),
+  index: z.number().int().nonnegative().optional().catch(undefined),
   related: eachReadable(Related),
-  sentence: z.string().optional(),
-  url: z.string().optional(),
+  sentence: z.string().optional().catch(undefined),
+  url: z.string().optional().catch(undefined),
   type: z.string().optional(),
   title: z.string().optional(),
   status: z.number().int().optional(),

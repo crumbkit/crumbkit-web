@@ -42,6 +42,48 @@ describe("FailureDocument", () => {
     expect(parsed.related).toEqual([{ message: "the book is missing", severity: "error" }]);
   });
 
+  it("drops a nested related diagnostic that it cannot read and keeps the one that holds it", () => {
+    const parsed = FailureDocument.parse({
+      code: "shelf::book::missing",
+      related: [
+        {
+          message: "the shelf was opened here",
+          severity: "advice",
+          related: [
+            { message: "and locked here", severity: "fatal" },
+            { message: "and closed here", severity: "warning" },
+          ],
+        },
+      ],
+    });
+
+    expect(parsed.related).toEqual([
+      {
+        message: "the shelf was opened here",
+        severity: "advice",
+        related: [{ message: "and closed here", severity: "warning" }],
+      },
+    ]);
+  });
+
+  it("reads a problem document whose extension members crumbkit's fields would not allow", () => {
+    const parsed = FailureDocument.safeParse({
+      code: "users::email::taken",
+      detail: "That email is taken.",
+      schema: 1,
+      key: 2,
+      index: "users_email_key",
+      sentence: false,
+      url: { href: "https://example.test" },
+      causes: "one cause",
+    });
+
+    expect(parsed.success && parsed.data).toEqual({
+      code: "users::email::taken",
+      detail: "That email is taken.",
+    });
+  });
+
   it("keeps an after step's repair when its next step is of a kind it does not know", () => {
     const parsed = FailureDocument.parse({
       code: "shelf::book::locked",

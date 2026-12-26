@@ -1,10 +1,11 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   // Biome formats and lints every file git tracks (BASE-2, BASE-10), except
-  // the built dist/, which tsc writes.
+  // the built dist/, which tsc writes, and the copy of crumbkit's failure
+  // schema, which scripts/copy-crumbkit-schema.sh keeps byte for byte.
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!dist", "!pnpm-lock.yaml"]
+    "includes": ["**", "!dist", "!pnpm-lock.yaml", "!schemas/crumbkit-failure-v1.json"]
   },
   "formatter": {
     "enabled": true,

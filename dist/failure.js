@@ -3,7 +3,7 @@ import { ApiError } from "./fetch.js";
 // request (APP-14). An app passes its own words for the cases where it can
 // say more, such as which program to start again.
 // biome-ignore lint/performance/noBarrelFile: src/fetch.ts needs these schemas too, and a module of their own keeps it and this one from importing each other
-export { FailureDocument, Label, Recovery } from "./document.js";
+export { FailureDocument, Label, Recovery, Related } from "./document.js";
 const sharedWords = {
     unknown: "Something went wrong. Reload the page to try again.",
     network: "The server did not answer. Check your connection, then try again.",

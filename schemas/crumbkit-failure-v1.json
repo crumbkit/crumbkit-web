@@ -24,7 +24,10 @@
                 "const": "run"
               }
             },
-            "required": ["kind", "call"]
+            "required": [
+              "kind",
+              "call"
+            ]
           },
           {
             "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
@@ -37,7 +40,10 @@
                 "const": "terminal"
               }
             },
-            "required": ["kind", "call"]
+            "required": [
+              "kind",
+              "call"
+            ]
           },
           {
             "description": "Run this command of another program. `run` is the quoted command line that the text output prints.",
@@ -59,7 +65,12 @@
                 "type": "string"
               }
             },
-            "required": ["kind", "program", "args", "run"]
+            "required": [
+              "kind",
+              "program",
+              "args",
+              "run"
+            ]
           },
           {
             "description": "Run the same command again later.",
@@ -69,7 +80,9 @@
                 "const": "retry"
               }
             },
-            "required": ["kind"]
+            "required": [
+              "kind"
+            ]
           },
           {
             "description": "Make this repair, then take the step `then`.",
@@ -98,7 +111,10 @@
                         "const": "run"
                       }
                     },
-                    "required": ["kind", "call"]
+                    "required": [
+                      "kind",
+                      "call"
+                    ]
                   },
                   {
                     "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
@@ -111,7 +127,10 @@
                         "const": "terminal"
                       }
                     },
-                    "required": ["kind", "call"]
+                    "required": [
+                      "kind",
+                      "call"
+                    ]
                   },
                   {
                     "description": "Run the same command again later.",
@@ -121,12 +140,18 @@
                         "const": "retry"
                       }
                     },
-                    "required": ["kind"]
+                    "required": [
+                      "kind"
+                    ]
                   }
                 ]
               }
             },
-            "required": ["kind", "repair", "then"]
+            "required": [
+              "kind",
+              "repair",
+              "then"
+            ]
           },
           {
             "description": "Follow this advice.",
@@ -139,7 +164,10 @@
                 "type": "string"
               }
             },
-            "required": ["kind", "text"]
+            "required": [
+              "kind",
+              "text"
+            ]
           },
           {
             "description": "There is no next step, for this reason.",
@@ -152,7 +180,10 @@
                 "type": "string"
               }
             },
-            "required": ["kind", "reason"]
+            "required": [
+              "kind",
+              "reason"
+            ]
           }
         ]
       }
@@ -177,7 +208,14 @@
       "description": "The values at fault, in the order the failure gives them, each under a name of one or more lowercase ASCII letters, digits and underscores. A value is a string, an integer, a boolean, null, or an array or object of such values, and an object holds each key once. It is present only when the failure names at least one.",
       "type": "object",
       "additionalProperties": {
-        "type": ["string", "integer", "boolean", "null", "array", "object"],
+        "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null",
+          "array",
+          "object"
+        ],
         "$anchor": "field_value",
         "additionalProperties": {
           "$ref": "#field_value"
@@ -224,7 +262,10 @@
                 "type": "string"
               }
             },
-            "required": ["line", "text"]
+            "required": [
+              "line",
+              "text"
+            ]
           },
           "length": {
             "description": "The length of the span in bytes.",
@@ -250,7 +291,10 @@
             "type": "string"
           }
         },
-        "required": ["offset", "length"]
+        "required": [
+          "offset",
+          "length"
+        ]
       }
     },
     "message": {
@@ -274,7 +318,10 @@
               "const": "run"
             }
           },
-          "required": ["kind", "call"]
+          "required": [
+            "kind",
+            "call"
+          ]
         },
         {
           "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
@@ -287,7 +334,10 @@
               "const": "terminal"
             }
           },
-          "required": ["kind", "call"]
+          "required": [
+            "kind",
+            "call"
+          ]
         },
         {
           "description": "Run this command of another program. `run` is the quoted command line that the text output prints.",
@@ -309,7 +359,12 @@
               "type": "string"
             }
           },
-          "required": ["kind", "program", "args", "run"]
+          "required": [
+            "kind",
+            "program",
+            "args",
+            "run"
+          ]
         },
         {
           "description": "Run the same command again later.",
@@ -319,7 +374,9 @@
               "const": "retry"
             }
           },
-          "required": ["kind"]
+          "required": [
+            "kind"
+          ]
         },
         {
           "description": "Make this repair, then take the step `then`.",
@@ -348,7 +405,10 @@
                       "const": "run"
                     }
                   },
-                  "required": ["kind", "call"]
+                  "required": [
+                    "kind",
+                    "call"
+                  ]
                 },
                 {
                   "description": "A person must run this command in a terminal, so a program should hand the step to a person.",
@@ -361,7 +421,10 @@
                       "const": "terminal"
                     }
                   },
-                  "required": ["kind", "call"]
+                  "required": [
+                    "kind",
+                    "call"
+                  ]
                 },
                 {
                   "description": "Run the same command again later.",
@@ -371,12 +434,18 @@
                       "const": "retry"
                     }
                   },
-                  "required": ["kind"]
+                  "required": [
+                    "kind"
+                  ]
                 }
               ]
             }
           },
-          "required": ["kind", "repair", "then"]
+          "required": [
+            "kind",
+            "repair",
+            "then"
+          ]
         },
         {
           "description": "Follow this advice.",
@@ -389,7 +458,10 @@
               "type": "string"
             }
           },
-          "required": ["kind", "text"]
+          "required": [
+            "kind",
+            "text"
+          ]
         },
         {
           "description": "There is no next step, for this reason.",
@@ -402,7 +474,10 @@
               "type": "string"
             }
           },
-          "required": ["kind", "reason"]
+          "required": [
+            "kind",
+            "reason"
+          ]
         }
       ]
     },
@@ -449,7 +524,10 @@
                       "type": "string"
                     }
                   },
-                  "required": ["line", "text"]
+                  "required": [
+                    "line",
+                    "text"
+                  ]
                 },
                 "length": {
                   "description": "The length of the span in bytes.",
@@ -475,7 +553,10 @@
                   "type": "string"
                 }
               },
-              "required": ["offset", "length"]
+              "required": [
+                "offset",
+                "length"
+              ]
             }
           },
           "message": {
@@ -491,7 +572,11 @@
           },
           "severity": {
             "description": "How severe the related diagnostic is. A diagnostic that gives no severity is an error.",
-            "enum": ["error", "warning", "advice"]
+            "enum": [
+              "error",
+              "warning",
+              "advice"
+            ]
           },
           "url": {
             "description": "A page that explains the related diagnostic. It is present only when it has one.",
@@ -499,7 +584,10 @@
           }
         },
         "$anchor": "related",
-        "required": ["message", "severity"]
+        "required": [
+          "message",
+          "severity"
+        ]
       }
     },
     "schema": {
@@ -515,5 +603,10 @@
       "type": "string"
     }
   },
-  "required": ["schema", "code", "message", "recovery"]
+  "required": [
+    "schema",
+    "code",
+    "message",
+    "recovery"
+  ]
 }

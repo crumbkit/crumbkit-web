@@ -11,7 +11,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `FailureDocument` keeps the `schema`, `causes`, `key`, `index`,
   `related`, `sentence` and `url` fields of crumbkit's failure document,
   which 0.1.0 dropped. A related diagnostic that it cannot read is dropped
-  and the others are kept.
+  and the others are kept, at every level. When one of these fields has a
+  value of the wrong type, the field is dropped and the rest of the
+  document still reads.
+- `@crumbkit/web/failure` offers `Related`, the schema and type of a
+  related diagnostic.
 
 ## [0.1.0]
 

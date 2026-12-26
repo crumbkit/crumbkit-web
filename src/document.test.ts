@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { failureSchema } from "./api/generated/failure/failureSchema.ts";
+import { relatedSchema } from "./api/generated/failure/relatedSchema.ts";
 import { FailureDocument } from "./document.ts";
 
 // FailureDocument is written by hand, so that it can drop a recovery or a
@@ -158,7 +159,50 @@ describe("FailureDocument against crumbkit's published failure schema", () => {
     expect(optional.length).toBeGreaterThan(0);
     expect(missing).toEqual([]);
   });
+
+  it("has a document for each field of a label and of a related diagnostic, and each severity", () => {
+    const labelFields = Object.keys(failureSchema.shape.labels.unwrap().element.shape);
+    const relatedFields = Object.keys(relatedSchema.shape);
+    const severities = relatedSchema.shape.severity.options;
+    const labels = Object.values(documents).flatMap((document) => listOf(document.labels));
+    const related = Object.values(documents).flatMap((document) => nested(document.related));
+
+    const missing = [
+      ...labelFields
+        .filter((field) => !labels.some((label) => hasKey(label, field)))
+        .map((field) => `label ${field}`),
+      ...relatedFields
+        .filter((field) => !related.some((entry) => hasKey(entry, field)))
+        .map((field) => `related ${field}`),
+      ...severities.filter(
+        (severity) =>
+          !related.some((entry) => hasKey(entry, "severity") && entry.severity === severity),
+      ),
+    ];
+
+    expect(labelFields.length).toBeGreaterThan(0);
+    expect(relatedFields.length).toBeGreaterThan(0);
+    expect(missing).toEqual([]);
+  });
 });
+
+/** Returns `value` when it is a list, and an empty list otherwise. */
+function listOf(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** Returns each related diagnostic of a list, and those it relates, at every level. */
+function nested(value: unknown): unknown[] {
+  return listOf(value).flatMap((entry) => [
+    entry,
+    ...nested(hasKey(entry, "related") ? entry.related : []),
+  ]);
+}
+
+/** Says whether `value` is an object that holds `key`. */
+function hasKey<K extends string>(value: unknown, key: K): value is Record<K, unknown> {
+  return typeof value === "object" && value !== null && key in value;
+}
 
 /** Returns the `kind` of a recovery step, or undefined when it has none. */
 function kindOf(step: unknown): unknown {
