@@ -30,6 +30,18 @@ describe("FailureDocument", () => {
     expect(parsed.alternatives).toEqual([{ kind: "hint", text: "Look again." }]);
   });
 
+  it("drops a related diagnostic that it cannot read and keeps the others", () => {
+    const parsed = FailureDocument.parse({
+      code: "shelf::book::missing",
+      related: [
+        { message: "the shelf was opened here", severity: "fatal" },
+        { message: "the book is missing", severity: "error" },
+      ],
+    });
+
+    expect(parsed.related).toEqual([{ message: "the book is missing", severity: "error" }]);
+  });
+
   it("keeps an after step's repair when its next step is of a kind it does not know", () => {
     const parsed = FailureDocument.parse({
       code: "shelf::book::locked",

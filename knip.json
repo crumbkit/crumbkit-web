@@ -7,7 +7,9 @@
     "src/query.ts",
     "src/clock.ts",
     "src/clipboard.ts",
-    "src/storage.ts"
+    "src/storage.ts",
+    "kubb.config.ts",
+    "src/api/generated/**/*.ts"
   ],
   "project": ["src/**/*.ts", "*.ts"],
   "ignoreExportsUsedInFile": true,

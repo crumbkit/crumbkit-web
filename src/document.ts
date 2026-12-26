@@ -57,32 +57,64 @@ export const Label = z.object({
 });
 export type Label = z.infer<typeof Label>;
 
+/** Reads each entry of a list on its own, and drops one that `schema` refuses. */
+function eachReadable<T>(schema: z.ZodType<T>) {
+  return z
+    .array(z.unknown())
+    .transform((entries) =>
+      entries.flatMap((entry) => {
+        const parsed = schema.safeParse(entry);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    )
+    .optional()
+    .catch(undefined);
+}
+
+/**
+ * A diagnostic that a failure relates to its own: what it says, how severe
+ * it is, and its code, cause, advice, page and labels when it has them. It
+ * may relate further diagnostics in the same shape.
+ */
+const Related = z.object({
+  message: z.string(),
+  severity: z.enum(["error", "warning", "advice"]),
+  code: z.string().optional(),
+  cause: z.string().optional(),
+  help: z.string().optional(),
+  url: z.string().optional(),
+  labels: z.array(Label).optional().catch(undefined),
+  get related(): z.ZodOptional<z.ZodArray<typeof Related>> {
+    return z.array(Related).optional();
+  },
+});
+
 /**
  * A failure document: crumbkit's failure document, which a tool prints and
  * a server answers with, or an RFC 9457 problem document of a refused
  * request, which carries `type`, `title`, `status` and `detail`. Each has a
- * stable `code`. A recovery, an alternative or a label of a kind this
+ * stable `code`. It keeps every field of crumbkit's failure document, which
+ * src/document.test.ts checks against the schema that crumbkit publishes. A
+ * recovery, an alternative, a label or a related diagnostic of a kind this
  * package does not know is dropped, so a newer tool's failure still reads.
- * Each alternative is read on its own, so one that cannot be read leaves
- * the others in place. Other keys are dropped.
+ * Each alternative and each related diagnostic is read on its own, so one
+ * that cannot be read leaves the others in place. Other keys are dropped.
  */
 export const FailureDocument = z.object({
   code: z.string(),
   message: z.string().optional(),
   cause: z.string().optional(),
   recovery: Recovery.optional().catch(undefined),
-  alternatives: z
-    .array(z.unknown())
-    .transform((steps) =>
-      steps.flatMap((step) => {
-        const parsed = Recovery.safeParse(step);
-        return parsed.success ? [parsed.data] : [];
-      }),
-    )
-    .optional()
-    .catch(undefined),
+  alternatives: eachReadable(Recovery),
   labels: z.array(Label).optional().catch(undefined),
   fields: z.record(z.string(), z.unknown()).optional(),
+  schema: z.string().optional(),
+  causes: z.array(z.string()).optional().catch(undefined),
+  key: z.string().optional(),
+  index: z.number().int().nonnegative().optional(),
+  related: eachReadable(Related),
+  sentence: z.string().optional(),
+  url: z.string().optional(),
   type: z.string().optional(),
   title: z.string().optional(),
   status: z.number().int().optional(),

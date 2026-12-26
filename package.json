@@ -1,6 +1,6 @@
 {
   "name": "@crumbkit/web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The browser owners that crumbkit's web front ends share: a fetch client and its failures, query defaults, zod set up to run jitless, the clock, the clipboard and typed browser storage.",
   "license": "MIT OR Apache-2.0",
   "repository": {

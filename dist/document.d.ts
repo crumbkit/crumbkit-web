@@ -65,10 +65,12 @@ export type Label = z.infer<typeof Label>;
  * A failure document: crumbkit's failure document, which a tool prints and
  * a server answers with, or an RFC 9457 problem document of a refused
  * request, which carries `type`, `title`, `status` and `detail`. Each has a
- * stable `code`. A recovery, an alternative or a label of a kind this
+ * stable `code`. It keeps every field of crumbkit's failure document, which
+ * src/document.test.ts checks against the schema that crumbkit publishes. A
+ * recovery, an alternative, a label or a related diagnostic of a kind this
  * package does not know is dropped, so a newer tool's failure still reads.
- * Each alternative is read on its own, so one that cannot be read leaves
- * the others in place. Other keys are dropped.
+ * Each alternative and each related diagnostic is read on its own, so one
+ * that cannot be read leaves the others in place. Other keys are dropped.
  */
 export declare const FailureDocument: z.ZodObject<{
     code: z.ZodString;
@@ -155,6 +157,53 @@ export declare const FailureDocument: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>>>>;
     fields: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
+    schema: z.ZodOptional<z.ZodString>;
+    causes: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodString>>>;
+    key: z.ZodOptional<z.ZodString>;
+    index: z.ZodOptional<z.ZodNumber>;
+    related: z.ZodCatch<z.ZodOptional<z.ZodPipe<z.ZodArray<z.ZodUnknown>, z.ZodTransform<{
+        message: string;
+        severity: "advice" | "error" | "warning";
+        code?: string | undefined;
+        cause?: string | undefined;
+        help?: string | undefined;
+        url?: string | undefined;
+        labels?: {
+            offset: number;
+            length: number;
+            line?: number | undefined;
+            column?: number | undefined;
+            name?: string | undefined;
+            text?: string | undefined;
+            excerpt?: {
+                line: number;
+                text: string;
+            } | undefined;
+        }[] | undefined;
+        related?: {
+            message: string;
+            severity: "advice" | "error" | "warning";
+            code?: string | undefined;
+            cause?: string | undefined;
+            help?: string | undefined;
+            url?: string | undefined;
+            labels?: {
+                offset: number;
+                length: number;
+                line?: number | undefined;
+                column?: number | undefined;
+                name?: string | undefined;
+                text?: string | undefined;
+                excerpt?: {
+                    line: number;
+                    text: string;
+                } | undefined;
+            }[] | undefined;
+            related?: /*elided*/ any[] | undefined;
+        }[] | undefined;
+    }[], unknown[]>>>>;
+    sentence: z.ZodOptional<z.ZodString>;
+    url: z.ZodOptional<z.ZodString>;
     type: z.ZodOptional<z.ZodString>;
     title: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNumber>;

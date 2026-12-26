@@ -4,6 +4,15 @@ This file records the notable changes to `@crumbkit/web`. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1]
+
+### Changed
+
+- `FailureDocument` keeps the `schema`, `causes`, `key`, `index`,
+  `related`, `sentence` and `url` fields of crumbkit's failure document,
+  which 0.1.0 dropped. A related diagnostic that it cannot read is dropped
+  and the others are kept.
+
 ## [0.1.0]
 
 ### Added
@@ -22,4 +31,5 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `@crumbkit/web/clipboard`: `copyText`.
 - `@crumbkit/web/storage`: `store`.
 
+[0.1.1]: https://github.com/crumbkit/crumbkit-web/releases/tag/v0.1.1
 [0.1.0]: https://github.com/crumbkit/crumbkit-web/releases/tag/v0.1.0
