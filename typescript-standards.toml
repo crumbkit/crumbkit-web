@@ -26,17 +26,34 @@ checks = [
 ]
 note = "src/fetch.ts owns the network and the page's origin, and calls fetch in one place, `send`; src/storage.ts the browser's storage, src/clock.ts the time, the timers and the animation frames, and src/clipboard.ts navigator and the clipboard. src/zod.ts sets zod's global configuration once, when it is imported, and is the one subpath package.json names in sideEffects."
 
+[[binding]]
+rule = "BASE-21"
+owners = ["kubb.config.ts", "schemas/crumbkit-failure-v1.json", "src/api/generated/"]
+checks = [
+  "`pnpm run schemas --check` in the `schemas` step of the `lane` job in .github/workflows/ci.yml, which fails when a file under src/api/generated/ is edited, missing or left over",
+  "src/document.test.ts in the `test` step of the same job, which fails when FailureDocument does not return every value of a document that the generated schema accepts, or when a recovery kind or a field of the generated schema has no document in the test",
+  "scripts/compliance-results.sh, which gives BASE-21 the `lane` job's result in the results file that the `compliance` job reports with",
+]
+note = "crumbkit owns its failure document and publishes its JSON Schema. schemas/crumbkit-failure-v1.json is a copy of it, with the crumbkit commit it came from in schemas/crumbkit-commit, which scripts/copy-crumbkit-schema.sh writes. kubb writes the zod schema under src/api/generated/failure/ from the copy. The generated files are test code: tsconfig.build.json leaves them out of dist/, which src/package.test.ts checks, and kubb and @crumbkit/ui are development dependencies, so a consumer installs neither. The exception below records why the shipped schema is written by hand."
+
+[[exception]]
+rule = "BASE-21"
+paths = ["src/document.ts"]
+owner = "crumbkit-web's maintainer"
+reason = "crumbkit publishes the schema of its failure document as crumbkit/failure/v1, and FailureDocument reads the document through a zod schema written by hand, because an app must still read the failures of a tool built with a newer crumbkit. FailureDocument drops a recovery, an alternative, a set of labels or a related diagnostic that it does not know and keeps the rest of the failure, where a schema generated from the published one refuses the whole document. It also reads an RFC 9457 problem document, which has a `title` in place of a `message`. src/document.test.ts holds it to the generated schema, so it reads every document that crumbkit's schema allows."
+correction = "Generate the failure document's schema with kubb and keep only the lenient reading by hand, once the generated schema can drop an unknown recovery, alternative, label or related diagnostic and keep the rest of the failure."
+
 [[decision]]
 id = "lanes"
 requirement = """
-- Lane: `lane` in .github/workflows/ci.yml, on each pull request, each push to main, each run started by hand and the daily schedule at 06:43 UTC. It runs zizmor on the workflows, then install, lint, typecheck, knip, test, build and bundle. Its budget is fifteen minutes, the job's timeout. A merge waits for it, because the ruleset of main requires it.
-- The lane leaves out the template's schemas, size, browsers and acceptance steps, because the package ships no generated schemas and no page. Its tests run in Node against stand-ins for the browser: a fake fetch, a fake clock and storage areas that refuse every call.
+- Lane: `lane` in .github/workflows/ci.yml, on each pull request, each push to main, each run started by hand and the daily schedule at 06:43 UTC. It runs zizmor on the workflows, then install, schemas, lint, typecheck, knip, test, build and bundle. Its budget is fifteen minutes, the job's timeout. A merge waits for it, because the ruleset of main requires it.
+- The lane leaves out the template's size, browsers and acceptance steps, because the package ships no page. Its `schemas` step checks the zod schema of crumbkit's failure document that kubb generates for the tests, which dist/ does not ship (the BASE-21 binding). Its tests run in Node against stand-ins for the browser: a fake fetch, a fake clock and storage areas that refuse every call.
 - Lane: `advisories` in .github/workflows/ci.yml runs `pnpm audit` daily at 06:43 UTC, on each push to main and on workflow_dispatch (BASE-17). Nothing waits for it.
-- Lane: `compliance` in .github/workflows/ci.yml, on each push to main, each run started by hand on main and the daily schedule at 06:43 UTC, so the newest finished run of ci.yml on main holds a report. It calls crumbkit/trew's reusable compliance.yml at the v0.5.0 commit, 725528da81a527b19b0bca7a61ceaf28d1b570da. Nothing waits for it.
+- Lane: `compliance` in .github/workflows/ci.yml, on each push to main, each run started by hand on main and the daily schedule at 06:43 UTC, so the newest finished run of ci.yml on main holds a report. It calls crumbkit/trew's reusable compliance.yml at the v0.9.0 commit, 16e6aa0a8a2824a3da36bc54a9dad624fff3eac2. Nothing waits for it.
 - Lane: `standards` in .github/workflows/ci.yml, on each pull request. It calls the same reusable workflow with `gate: true`, which fails when a rule is failing or not_readable, such as an AGENTS.md over REPO-1's limit (repo-standards.toml). Its check is `standards / compliance`, which the ruleset requires.
 """
 reason = "The package's modules are small and their tests take seconds. A pull request that breaks one, or that leaves dist/ out of step with the source, fails before merge. The compliance run publishes main's report and checks nothing a pull request needs."
-realizations = [".github/workflows/ci.yml", "package.json", "scripts/compliance-results.sh", "standards.toml"]
+realizations = [".github/workflows/ci.yml", "package.json", "kubb.config.ts", "scripts/compliance-results.sh", "standards.toml"]
 
 [[decision]]
 id = "committed-dist"
