@@ -35,7 +35,9 @@ jobs:
   # src/document.test.ts against the schema of the crumbkit commit that the
   # revision names. scripts/copy-crumbkit-schema.sh copies it over the pinned
   # copy in the job's checkout, and kubb generates the zod schema from it.
-  # Nothing is committed.
+  # Nothing is committed. The job builds no crumbkit code: a crumbkit whose
+  # schema is missing or that kubb cannot read gives no contract result, and
+  # the result says which step failed.
   crumbkit:
     name: crumbkit (${{ matrix.revision }})
     strategy:
@@ -54,6 +56,7 @@ jobs:
         with:
           persist-credentials: false
       - id: revision
+        name: revision
         env:
           REVISION: ${{ matrix.revision }}
         run: scripts/canary-revision.sh https://github.com/crumbkit/crumbkit "$REVISION" >> "$GITHUB_OUTPUT"
@@ -109,14 +112,24 @@ jobs:
           elif [ "$GENERATED" != success ]; then
             printf 'failed\n- %s (%s): kubb could not generate the zod schema from the copied schema, so there is no contract result.\n' "$label" "$COMMIT" > "$out"
           else
-            # vitest's report of each failed test, without its source
-            # excerpt: the error names the field that departs.
+            # vitest's report of each failed test, failed suite and unhandled
+            # error, without its source excerpt: the error names the field
+            # that departs. When vitest printed none of these sections, the
+            # log's last 40 lines stand in. Past 80 lines, the fragment says
+            # that it was cut.
+            awk '/Failed (Tests|Suites)|Unhandled Error/ { on = 1; next } /^ *Test Files / { on = 0 }
+              on && !/^ *[0-9]*\|/ && !/^⎯/' "$RUNNER_TEMP/test.log" > "$RUNNER_TEMP/failures.txt"
+            if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/failures.txt"; then
+              tail -n 40 "$RUNNER_TEMP/test.log" > "$RUNNER_TEMP/failures.txt"
+            fi
             {
               printf 'failed\n- %s (%s): the contract tests failed:\n\n  ````text\n' "$label" "$COMMIT"
-              awk '/Failed Tests/ { on = 1; next } /^ *Test Files / { on = 0 }
-                on && !/^ *[0-9]*\|/ && !/^⎯/ && n++ < 80' "$RUNNER_TEMP/test.log" |
-                sed -e 's/^/  /'
+              head -n 80 "$RUNNER_TEMP/failures.txt" | sed -e 's/^/  /'
               printf '  ````\n'
+              lines=$(wc -l < "$RUNNER_TEMP/failures.txt" | tr -d " ")
+              if [ "$lines" -gt 80 ]; then
+                printf '  The report was cut at 80 of its %s lines; the run log has the rest.\n' "$lines"
+              fi
             } > "$out"
           fi
           tail -n +2 "$out" >> "$GITHUB_STEP_SUMMARY"

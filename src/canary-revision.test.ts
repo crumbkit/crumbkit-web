@@ -93,9 +93,20 @@ describe("scripts/canary-revision.sh", () => {
   });
 
   it("refuses a revision that is neither release nor main", () => {
-    const { status, stdout } = run("v0.10.0");
+    const { status, stdout, stderr } = run("v0.10.0");
 
     expect(status).toBe(2);
     expect(stdout).toBe("");
+    expect(stderr).toContain("the revision is release or main, not v0.10.0");
+  });
+
+  it("gives the commit of a lightweight tag when the newest release tag has no peeled line", () => {
+    const { status, stdout } = run(
+      "release",
+      `${tags}7777777777777777777777777777777777777777\trefs/tags/v0.12.0\n`,
+    );
+
+    expect(status).toBe(0);
+    expect(stdout).toBe("version=v0.12.0\ncommit=7777777777777777777777777777777777777777\n");
   });
 });
