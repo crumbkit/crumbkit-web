@@ -14,6 +14,7 @@ const Manifest = z.object({
   exports: z.record(z.string(), z.object({ types: z.string(), default: z.string() })),
   dependencies: z.record(z.string(), z.string()).optional(),
   peerDependencies: z.record(z.string(), z.string()),
+  devDependencies: z.record(z.string(), z.string()),
 });
 
 const manifest = Manifest.parse(JSON.parse(readFileSync(join(root, "package.json"), "utf8")));
@@ -47,6 +48,19 @@ describe("the installed package", () => {
     for (const [subpath, entry] of Object.entries(manifest.exports)) {
       const name = subpath.slice(2);
       expect(entry).toEqual({ types: `./dist/${name}.d.ts`, default: `./dist/${name}.js` });
+    }
+  });
+
+  it("ships no schema that kubb generates, and brings neither kubb nor @crumbkit/ui", () => {
+    const built = readdirSync(join(root, "dist"), { recursive: true, encoding: "utf8" });
+
+    expect(built.filter((name) => name.startsWith("api") || name.includes("Schema"))).toEqual([]);
+    expect(
+      built.filter((name) => readFileSync(join(root, "dist", name), "utf8").includes("generated")),
+    ).toEqual([]);
+    for (const name of ["@crumbkit/ui", "kubb"]) {
+      expect(Object.keys(manifest.devDependencies)).toContain(name);
+      expect(Object.keys(manifest.peerDependencies)).not.toContain(name);
     }
   });
 

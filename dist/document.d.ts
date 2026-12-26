@@ -62,13 +62,36 @@ export declare const Label: z.ZodObject<{
 }, z.core.$strip>;
 export type Label = z.infer<typeof Label>;
 /**
+ * A diagnostic that a failure relates to its own: what it says, how severe
+ * it is, and its code, cause, advice, page and labels when it has them. It
+ * may relate further diagnostics in the same shape, each read on its own.
+ * As in the failure itself, a set of labels that cannot be read is dropped
+ * whole.
+ */
+export type Related = {
+    message: string;
+    severity: "error" | "warning" | "advice";
+    code?: string | undefined;
+    cause?: string | undefined;
+    help?: string | undefined;
+    url?: string | undefined;
+    labels?: Label[] | undefined;
+    related?: Related[] | undefined;
+};
+export declare const Related: z.ZodType<Related>;
+/**
  * A failure document: crumbkit's failure document, which a tool prints and
  * a server answers with, or an RFC 9457 problem document of a refused
  * request, which carries `type`, `title`, `status` and `detail`. Each has a
- * stable `code`. A recovery, an alternative or a label of a kind this
+ * stable `code`. It keeps every field of crumbkit's failure document, which
+ * src/document.test.ts checks against the schema that crumbkit publishes. A
+ * recovery, an alternative, a label or a related diagnostic of a kind this
  * package does not know is dropped, so a newer tool's failure still reads.
- * Each alternative is read on its own, so one that cannot be read leaves
- * the others in place. Other keys are dropped.
+ * Each alternative and each related diagnostic is read on its own, so one
+ * that cannot be read leaves the others in place. A field that
+ * FailureDocument reads since @crumbkit/web 0.1.1 is dropped when its value
+ * has the wrong type, because a problem document may use the same name for
+ * a member of its own. Other keys are dropped.
  */
 export declare const FailureDocument: z.ZodObject<{
     code: z.ZodString;
@@ -155,6 +178,13 @@ export declare const FailureDocument: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>>>>;
     fields: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
+    schema: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+    causes: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodString>>>;
+    key: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+    index: z.ZodCatch<z.ZodOptional<z.ZodNumber>>;
+    related: z.ZodCatch<z.ZodOptional<z.ZodPipe<z.ZodArray<z.ZodUnknown>, z.ZodTransform<Related[], unknown[]>>>>;
+    sentence: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+    url: z.ZodCatch<z.ZodOptional<z.ZodString>>;
     type: z.ZodOptional<z.ZodString>;
     title: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNumber>;

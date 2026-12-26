@@ -30,6 +30,83 @@ describe("FailureDocument", () => {
     expect(parsed.alternatives).toEqual([{ kind: "hint", text: "Look again." }]);
   });
 
+  it("drops a related diagnostic that it cannot read and keeps the others", () => {
+    const parsed = FailureDocument.parse({
+      code: "shelf::book::missing",
+      related: [
+        { message: "the shelf was opened here", severity: "fatal" },
+        { message: "the book is missing", severity: "error" },
+      ],
+    });
+
+    expect(parsed.related).toEqual([{ message: "the book is missing", severity: "error" }]);
+  });
+
+  it("drops a nested related diagnostic that it cannot read and keeps the one that holds it", () => {
+    const parsed = FailureDocument.parse({
+      code: "shelf::book::missing",
+      related: [
+        {
+          message: "the shelf was opened here",
+          severity: "advice",
+          related: [
+            { message: "and locked here", severity: "fatal" },
+            { message: "and closed here", severity: "warning" },
+          ],
+        },
+      ],
+    });
+
+    expect(parsed.related).toEqual([
+      {
+        message: "the shelf was opened here",
+        severity: "advice",
+        related: [{ message: "and closed here", severity: "warning" }],
+      },
+    ]);
+  });
+
+  it("drops a field of a related diagnostic that it cannot read and keeps the diagnostic", () => {
+    const parsed = FailureDocument.parse({
+      code: "shelf::book::missing",
+      related: [
+        {
+          message: "the shelf was opened here",
+          severity: "advice",
+          code: 5,
+          cause: false,
+          help: [],
+          url: {},
+          labels: [
+            { offset: 0, length: 4 },
+            { offset: -1, length: 4 },
+          ],
+          related: "none",
+        },
+      ],
+    });
+
+    expect(parsed.related).toEqual([{ message: "the shelf was opened here", severity: "advice" }]);
+  });
+
+  it("reads a problem document whose extension members crumbkit's fields would not allow", () => {
+    const parsed = FailureDocument.safeParse({
+      code: "users::email::taken",
+      detail: "That email is taken.",
+      schema: 1,
+      key: 2,
+      index: "users_email_key",
+      sentence: false,
+      url: { href: "https://example.test" },
+      causes: "one cause",
+    });
+
+    expect(parsed.success && parsed.data).toEqual({
+      code: "users::email::taken",
+      detail: "That email is taken.",
+    });
+  });
+
   it("keeps an after step's repair when its next step is of a kind it does not know", () => {
     const parsed = FailureDocument.parse({
       code: "shelf::book::locked",

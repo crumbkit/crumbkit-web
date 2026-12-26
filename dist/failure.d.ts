@@ -1,4 +1,4 @@
-export { FailureDocument, Label, Recovery } from "./document.ts";
+export { FailureDocument, Label, Recovery, Related } from "./document.ts";
 /** The words of each failure that `describeFailure` does not take from the server. */
 export type FailureWords = {
     /** An error that is no ApiError, whose own message the page never shows. */

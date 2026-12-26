@@ -1,10 +1,11 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   // Biome formats and lints every file git tracks (BASE-2, BASE-10), except
-  // the built dist/, which tsc writes.
+  // the built dist/, which tsc writes, and the copy of crumbkit's failure
+  // schema, which scripts/copy-crumbkit-schema.sh keeps byte for byte.
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!dist", "!pnpm-lock.yaml"]
+    "includes": ["**", "!dist", "!pnpm-lock.yaml", "!schemas/crumbkit-failure-v1.json"]
   },
   "formatter": {
     "enabled": true,
@@ -96,6 +97,15 @@
   // Each owner module may use only its own effect's globals: each override
   // repeats the denied list above, less the globals of that one effect.
   "overrides": [
+    {
+      // kubb.config.ts writes these files from crumbkit's published failure
+      // schema (BASE-21). The next regeneration would undo any format or
+      // lint fix, so Biome leaves them alone, and tsc still checks them.
+      "includes": ["src/api/generated/**"],
+      "formatter": { "enabled": false },
+      "linter": { "enabled": false },
+      "assist": { "enabled": false }
+    },
     {
       "includes": ["src/fetch.ts"],
       "linter": {

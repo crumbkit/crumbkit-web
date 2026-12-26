@@ -20,7 +20,7 @@ The package is not on the npm registry. A consumer installs a release tag
 from GitHub, and its lockfile records the tag's commit:
 
 ```sh
-pnpm add github:crumbkit/crumbkit-web#v0.1.0
+pnpm add github:crumbkit/crumbkit-web#v0.1.1
 ```
 
 Release tags are named `v<version>`, such as `v0.1.0`, and a tag never
