@@ -75,6 +75,12 @@ jobs:
           git clone --quiet --filter=blob:none --no-checkout https://github.com/crumbkit/crumbkit "$RUNNER_TEMP/crumbkit"
           scripts/copy-crumbkit-schema.sh "$RUNNER_TEMP/crumbkit" "$COMMIT"
           git diff --stat
+      # PLANTED: a field that crumbkit does not print, and a wrong type for url.
+      - name: planted
+        run: |
+          jq '.properties.planted = {"description": "A planted field.", "type": "string"} | .properties.url.type = "integer"' \
+            schemas/crumbkit-failure-v1.json > "$RUNNER_TEMP/planted.json"
+          cp "$RUNNER_TEMP/planted.json" schemas/crumbkit-failure-v1.json
       - id: generate
         name: generate
         run: pnpm run schemas
