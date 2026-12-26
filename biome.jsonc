@@ -97,6 +97,15 @@
   // repeats the denied list above, less the globals of that one effect.
   "overrides": [
     {
+      // kubb.config.ts writes these files from crumbkit's published failure
+      // schema (BASE-21). The next regeneration would undo any format or
+      // lint fix, so Biome leaves them alone, and tsc still checks them.
+      "includes": ["src/api/generated/**"],
+      "formatter": { "enabled": false },
+      "linter": { "enabled": false },
+      "assist": { "enabled": false }
+    },
+    {
       "includes": ["src/fetch.ts"],
       "linter": {
         "rules": {
