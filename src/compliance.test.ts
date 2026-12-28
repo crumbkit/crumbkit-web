@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// CI's `compliance` job passes GitHub's `needs` to trew's compliance.yml,
-// whose `trew results from-jobs` gives each rule and case that a `[[job]]`
-// of standards.toml judges that job's result.
+// CI's `standards` and `compliance` jobs pass GitHub's `needs` to trew's
+// compliance.yml, whose `trew results from-jobs` gives each rule and case
+// that a `[[job]]` of standards.toml judges that job's result.
 
 const root = join(import.meta.dirname, "..");
 const standards = readFileSync(join(root, "standards.toml"), "utf8");
@@ -69,6 +69,18 @@ describe("the results of CI's jobs", () => {
     const needs = ["$", "{{ toJSON(needs) }}"].join("");
     expect(compliance).toContain(`      needs: ${needs}\n`);
     expect(compliance).not.toContain("results-artifact");
+  });
+
+  it("makes the required check `standards / compliance` wait for the lane and file-size on each pull request", () => {
+    const standardsJob = job("standards");
+
+    expect(standardsJob).toContain("    needs: [lane, file-size]\n");
+    expect(standardsJob).toContain(
+      "    if: >-\n      !cancelled()\n      && github.event_name == 'pull_request'\n    permissions:\n",
+    );
+    // GitHub's expression, which the test names as plain text.
+    const needs = ["$", "{{ toJSON(needs) }}"].join("");
+    expect(standardsJob).toContain(`      needs: ${needs}\n      gate: true`);
   });
 
   it("keeps no job or script of its own that writes a results file", () => {
