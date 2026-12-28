@@ -39,10 +39,28 @@ describe("the results of CI's jobs", () => {
     ]);
   });
 
-  it("passes the lane job's result to trew from every run on main that is not a merge-queue run", () => {
+  it("gives REPO-12 the file-size job's result", () => {
+    expect(judges("file-size")).toEqual(["repo-standards/REPO-12"]);
+  });
+
+  it("runs file-size on pull requests, in the merge queue and on main, at the index's commit", () => {
+    const fileSize = job("file-size");
+    expect(fileSize).toContain(
+      "    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'",
+    );
+    const commit = /^commit = "([0-9a-f]{40})"$/m.exec(
+      readFileSync(join(root, "standards", "repo-standards.toml"), "utf8"),
+    )?.[1];
+    expect(commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(fileSize).toContain(
+      `    uses: crumbkit/standards/.github/workflows/file-size.yml@${commit ?? ""}`,
+    );
+  });
+
+  it("passes the lane's and file-size's results to trew from every run on main that is not a merge-queue run", () => {
     const compliance = job("compliance");
 
-    expect(compliance).toContain("    needs: [lane]\n");
+    expect(compliance).toContain("    needs: [lane, file-size]\n");
     expect(compliance).toContain("!cancelled()");
     expect(compliance).toContain("github.event_name != 'pull_request'");
     expect(compliance).toContain("github.event_name != 'merge_group'");
