@@ -6,6 +6,15 @@
 # pin of pnpm in the same change.
 version: 2
 updates:
+  # @crumbkit/ui names exact versions of kubb and its plugins as peer
+  # dependencies, so they move with a new tag of @crumbkit/ui, and Dependabot
+  # leaves them out.
+  #
+  # Dependabot leaves out every @crumbkit package too, because each is pinned
+  # by a git tag. While the newest tags are inside the cooldown, Dependabot
+  # proposes the newest older tag, which moves the pin backwards, and no
+  # ignore rule stops only a downgrade. A person moves each tag by hand, and
+  # moves kubb together with @crumbkit/ui.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -15,6 +24,10 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      - dependency-name: kubb
+      - dependency-name: "@kubb/*"
+      - dependency-name: "@crumbkit/*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
